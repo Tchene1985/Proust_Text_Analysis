@@ -1,0 +1,139 @@
+
+---
+title: "Analyse textuelle de l’œuvre de Marcel Proust : *À la recherche du temps perdu*"
+author: "Franck SÈGBÉDJI — Data Analyst"
+date: "2025-10-31"
+output: 
+  html_document:
+    theme: united
+    highlight: tango
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+---
+
+#**1. Introduction**
+
+Ce projet a pour objectif d’analyser, à l’aide du langage **R**, la richesse lexicale et stylistique de l’œuvre de **Marcel Proust**, *À la recherche du temps perdu*.  
+Cette étude s’inscrit dans une approche de **text mining** permettant d’explorer :
+- la fréquence et la distribution des mots,
+- les thématiques dominantes,
+- la structure des phrases et du vocabulaire,
+- et la tonalité générale du texte.
+
+#**2. Préparation et importation des données**
+
+```{r}
+# Chargement des bibliothèques nécessaires
+library(tidyverse)
+library(tidytext)
+library(gutenbergr)
+library(stopwords)
+library(SnowballC)
+library(ggplot2)
+
+# Téléchargement du texte (ex. Du côté de chez Swann)
+text <- gutenberg_download(7178, meta_fields = "title") %>%
+  mutate(text = iconv(text, from = "", to = "UTF-8"))
+
+head(text)
+
+```
+#**3. Nettoyage du texte**
+
+```{r setup, include=FALSE}
+# Tokenisation et retrait des stopwords
+data("stop_words")  # stopwords anglais
+french_stop <- stopwords("fr") # stopwords français
+clean_words <- text %>%
+  unnest_tokens(word, text) %>%
+  filter(!word %in% french_stop, !str_detect(word, "^[0-9]+$")) %>%
+  mutate(word = SnowballC::wordStem(word, language = "fr"))
+
+head(clean_words)
+```
+#**4. Analyse de fréquence**
+
+```{r}
+# Calcul des mots les plus fréquents
+freq_words <- clean_words %>%
+  count(word, sort = TRUE) %>%
+  slice_max(n, n = 20)
+
+# Visualisation
+ggplot(freq_words, aes(x = reorder(word, n), y = n)) +
+  geom_col(fill = "#d95f02") +
+  coord_flip() +
+  labs(
+    title = "Les 20 mots les plus fréquents dans *Du côté de chez Swann*",
+    x = "Mots",
+    y = "Fréquence"
+  ) +
+  theme_minimal()
+
+```
+
+-- Le graphique ci-dessus (Fréquence brute des mots) montre les mots les plus fréquents du texte (avant suppression complète des stopwords).
+
+On observe des termes comme mme, grand, vie, Swann, qui reflètent :
+
+la présence marquée des personnages féminins (Mme Verdurin, Mme de Guermantes, etc.) ;
+
+les thèmes centraux de la vie et du temps ;
+
+un vocabulaire descriptif typique du style proustien.
+
+--**Interprétation analytique **
+
+Ce graphique illustre la structure lexicale dominante et met en évidence la répétition stylistique caractéristique de Proust.La forte fréquence de noms propres et d’adjectifs souligne l’importance des descriptions sociales et psychologiques.
+
+#**5. Analyse de sentiment (optionnelle)**
+
+```{r}
+# Exemple avec lexique français (si disponible)
+# install.packages("syuzhet")  # au besoin
+library(syuzhet)
+
+sentences <- get_sentences(paste(text$text, collapse = " "))
+sentiment <- get_nrc_sentiment(sentences, language = "french")
+
+# Graphique des émotions
+barplot(colSums(prop.table(sentiment[, 1:8])),
+        col = rainbow(8),
+        ylab = "Proportion",
+        main = "Distribution des émotions dans le texte")
+
+
+```
+
+-- Après retrait des stopwords français (plus, tout, être, faire, etc.), les mots les plus fréquents sont maintenant plus significatifs du contenu thématique. On y retrouve des termes liés à : la mémoire et le souvenir,la société aristocratique,le passage du temps.
+
+--** Interprétation analytique** 
+
+Ce graphique met en lumière les thèmes narratifs et émotionnels propres à l’œuvre. Le lexique restant traduit la réflexion de Proust sur le temps, la vie et la mémoire.
+ En conclusion partielle nous pouvons présenter le tableau ci-dessous:
+ 
+| Émotion   | Interprétation | Lecture possible |
+|------------|----------------|------------------|
+| **Trust (confiance)** | La plus élevée | Le texte contient beaucoup de mots exprimant la **fiabilité**, la **bienveillance**, ou des relations de confiance. |
+| **Disgust (dégoût)** | Élevée également | Montre des passages exprimant **rejet**, **lassitude**, ou **critique morale** — fréquent dans la peinture des salons et hypocrisies sociales. |
+| **Sadness (tristesse)** | Assez présente | Reflète la **mélancolie** de la mémoire, la perte du temps, ou les émotions liées à la nostalgie. |
+| **Joy (joie)** | Modérée | Exprime des moments de **plaisir**, **extase artistique**, ou **souvenirs heureux** (comme la scène de la madeleine). |
+| **Fear (peur)** | Moyenne | Peut représenter les **angoisses existentielles** ou sociales du narrateur. |
+| **Anger (colère)** | Faible à moyenne | Indique peu de colère explicite : Proust écrit dans un style plus **introspectif** que vindicatif. |
+
+#**6 Conclusion**
+
+L’analyse met en évidence la prédominance des mots liés au **temps**, à la **vie**, à la **mémoire** et à la **société**. Ces résultats traduisent bien les grands thèmes proustien : le passage du temps, la nostalgie et l’observation de la vie mondaine.
+L’usage d’un vocabulaire descriptif et récurrent renforce la cohérence stylistique de l’œuvre.
+Ce projet démontre l’intérêt de combiner **analyse statistique** et **humanités numériques**.  
+L’approche R/Tidyverse permet :
+- une exploration rigoureuse des textes littéraires,
+- une visualisation claire des structures linguistiques,
+- et une reproductibilité totale des résultats.
+
+Ce type d’analyse peut être étendu à d’autres corpus (discours politiques, romans contemporains, presse, etc.) afin de détecter des tendances lexicales ou émotionnelles.
+
+
+
